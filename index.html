@@ -30,11 +30,11 @@ button.active{background:#235c4a;color:#fff;border-color:#235c4a}
 <section class="panel"><h2>COMPANION MODE</h2><div class="states" id="states"></div></section>
 <div class="foot">Soft mint edition · Made to make you smile</div>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
 <script>
 (()=>{
 const canvas=document.querySelector('#scene'),status=document.querySelector('#status');
-if(!window.THREE){status.textContent='CONNECT TO INTERNET';return;}
+if(!window.THREE){status.textContent='3D ENGINE NOT LOADED';document.querySelector('.stage').insertAdjacentHTML('beforeend','<div style="position:absolute;inset:45% 10% auto;text-align:center;color:#66877c;font-size:13px">Please check your internet connection and reload Bolt.</div>');return;}
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,.1,100);
 camera.position.set(0,.15,7.7);camera.lookAt(0,-.42,0);
 const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;
@@ -55,7 +55,7 @@ const badgeHeart=new THREE.Shape();badgeHeart.moveTo(0,-.07);badgeHeart.bezierCu
 const heartGeo=new THREE.ExtrudeGeometry(badgeHeart,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.01,bevelSegments:2});const heart=new THREE.Mesh(heartGeo,coral);heart.position.set(0,-.78,.64);heart.scale.set(.43,.43,.5);torso.add(heart);
 const head=new THREE.Group();bot.add(head);head.position.set(0,.37,0);
 ball(head,[.91,.83,.68],mint,[0,0,0]);
-const visor=ball(head,[.72,.51,.105],dark,[0,-.035,.60]);;
+const visor=ball(head,[.72,.51,.105],dark,[0,-.035,.60]);
 const eyes=[];
 for(const x of [-.29,.29]){
  const eye=ball(head,[.16,.19,.06],white,[x,.015,.695]);
@@ -90,14 +90,52 @@ const outfitGroup=new THREE.Group();head.add(outfitGroup);
 function disposeGroup(g){while(g.children.length){const o=g.children[0];g.remove(o);if(o.geometry)o.geometry.dispose();}}
 function setOutfit(n){
  disposeGroup(outfitGroup);
- const capMat=material(0xff967f,.32),purple=material(0x9b8bdd,.3),cream=material(0xfff2d8,.3),goldMat=material(0xffc96e,.25,.25);
- if(n==='Party hat'){const c=new THREE.Mesh(new THREE.ConeGeometry(.25,.48,32),capMat);c.position.set(0,1.02,.1);outfitGroup.add(c);ball(outfitGroup,[.075,.075,.075],goldMat,[0,1.27,.1]);}
- if(n==='Grad cap'){const top=rounded(outfitGroup,.82,.09,.52,.04,dark,[0,.91,.08]);const tassel=capsule(outfitGroup,.012,.28,goldMat,[.28,.73,.25]);}
- if(n==='Headphones'){const arc=new THREE.Mesh(new THREE.TorusGeometry(.68,.065,12,48,Math.PI),dark);arc.position.set(0,.18,.16);arc.rotation.z=Math.PI;outfitGroup.add(arc);for(const x of [-.77,.77]){ball(outfitGroup,[.16,.22,.14],purple,[x,-.06,.52]);ball(outfitGroup,[.08,.13,.04],mintHi,[x,-.06,.64]);}}
- if(n==='Crown'){const c=new THREE.Mesh(new THREE.ConeGeometry(.38,.33,5),goldMat);c.position.set(0,.92,.12);outfitGroup.add(c);ball(outfitGroup,[.07,.07,.07],coral,[0,1.1,.12]);}
- if(n==='Beanie'){ball(outfitGroup,[.72,.32,.62],purple,[0,.62,.03]);const brim=rounded(outfitGroup,1.22,.13,.18,.06,purple,[0,.48,.45]);ball(outfitGroup,[.09,.09,.09],coral,[0,.92,.04]);}
- if(n==='Chef hat'){ball(outfitGroup,[.42,.34,.38],cream,[0,.78,.04]);ball(outfitGroup,[.28,.3,.32],cream,[-.22,.68,.04]);ball(outfitGroup,[.28,.3,.32],cream,[.22,.68,.04]);rounded(outfitGroup,.78,.13,.32,.06,cream,[0,.55,.15]);}
+ const capMat=material(0xff967f,.32),purple=material(0x9184d8,.3),cream=material(0xfff2d8,.3),goldMat=material(0xffc96e,.25,.25),darkMat=material(0x21413d,.28);
+ // All accessories are deliberately brought forward (positive Z) and raised above the head silhouette.
+ if(n==='Party hat'){
+   const c=new THREE.Mesh(new THREE.ConeGeometry(.27,.55,32),capMat);c.position.set(0,1.02,.30);c.rotation.z=-.12;outfitGroup.add(c);
+   ball(outfitGroup,[.085,.085,.085],goldMat,[0,1.31,.30]);
+   ball(outfitGroup,[.31,.055,.12],coral,[0,.755,.30]);
+ }
+ if(n==='Grad cap'){
+   const top=rounded(outfitGroup,.92,.11,.68,.055,darkMat,[0,.91,.25]);
+   const button=ball(outfitGroup,[.07,.045,.07],goldMat,[.12,.99,.30]);
+   tube([[.12,1.0,.32],[.34,.88,.40],[.38,.69,.43]],.018,goldMat,outfitGroup);
+   ball(outfitGroup,[.045,.045,.045],goldMat,[.38,.68,.43]);
+ }
+ if(n==='Headphones'){
+   tube([[-.76,.05,.40],[-.72,.48,.43],[-.48,.78,.42],[0,.88,.42],[.48,.78,.42],[.72,.48,.43],[.76,.05,.40]],.075,darkMat,outfitGroup);
+   for(const x of [-.78,.78]){
+     ball(outfitGroup,[.19,.25,.16],purple,[x,-.015,.58]);
+     ball(outfitGroup,[.115,.16,.045],mintHi,[x,-.015,.70]);
+   }
+ }
+ if(n==='Crown'){
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.43,.46,.13,32),goldMat);base.position.set(0,.83,.28);outfitGroup.add(base);
+   const points=5;
+   for(let i=0;i<points;i++){
+     const a=-Math.PI/2+i*(Math.PI/(points-1));
+     const x=Math.sin(a)*.38;
+     const spike=new THREE.Mesh(new THREE.ConeGeometry(.105,.34,4),goldMat);spike.position.set(x,1.05,.30);spike.rotation.z=-a*.35;outfitGroup.add(spike);
+     ball(outfitGroup,[.045,.045,.045],coral,[x,1.22,.39]);
+   }
+   ball(outfitGroup,[.10,.10,.045],coral,[0,.84,.51]);
+ }
+ if(n==='Beanie'){
+   ball(outfitGroup,[.70,.37,.66],purple,[0,.76,.12]);
+   const brim=rounded(outfitGroup,1.25,.16,.20,.075,purple,[0,.57,.50]);
+   ball(outfitGroup,[.12,.12,.12],coral,[0,1.08,.15]);
+   ball(outfitGroup,[.06,.06,.035],cream,[-.28,.83,.70]);
+ }
+ if(n==='Chef hat'){
+   ball(outfitGroup,[.36,.34,.34],cream,[0,.91,.20]);
+   ball(outfitGroup,[.29,.32,.30],cream,[-.25,.83,.20]);
+   ball(outfitGroup,[.29,.32,.30],cream,[.25,.83,.20]);
+   rounded(outfitGroup,.88,.16,.35,.07,cream,[0,.63,.40]);
+   const stripe=rounded(outfitGroup,.62,.035,.025,.012,coral,[0,.63,.59]);
+ }
 }
+
 let expression='Happy',activity='Idle',outfit='None',t=0,rot=0,tilt=0,blinkT=0,blink=0;
 function setExpression(n){
  expression=n;status.textContent=n.toUpperCase();
