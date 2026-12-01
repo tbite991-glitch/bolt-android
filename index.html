@@ -30,11 +30,38 @@ button.active{background:#235c4a;color:#fff;border-color:#235c4a}
 <section class="panel"><h2>COMPANION MODE</h2><div class="states" id="states"></div></section>
 <div class="foot">Soft mint edition · Made to make you smile</div>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
 <script>
-(()=>{
+(function loadThreeAndStartBolt(){
+  const status = document.querySelector('#status');
+  const sources = [
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
+    'https://unpkg.com/three@0.160.0/build/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js'
+  ];
+  function showLoadError(){
+    status.textContent = '3D ENGINE UNAVAILABLE';
+    document.querySelector('.stage').insertAdjacentHTML('beforeend',
+      '<div id="engine-error" style="position:absolute;inset:44% 8% auto;text-align:center;color:#66877c;font-size:13px;line-height:1.5">Bolt could not download its free 3D engine. Check your connection, then reload this page.</div>');
+    ['expressions','activities','outfits'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el && !el.children.length){ const msg=document.createElement('span'); msg.style.cssText='font-size:12px;color:#8aa99d;padding:8px'; msg.textContent='Controls will appear when the 3D engine loads.'; el.appendChild(msg); }
+    });
+  }
+  function loadSource(index){
+    if(index>=sources.length){showLoadError();return;}
+    const script=document.createElement('script');
+    script.src=sources[index];
+    script.async=true;
+    script.onload=()=>{
+      if(window.THREE && window.THREE.CapsuleGeometry){ startBolt(); }
+      else { script.remove(); loadSource(index+1); }
+    };
+    script.onerror=()=>{script.remove();loadSource(index+1);};
+    document.head.appendChild(script);
+  }
+  function startBolt(){
+    (()=>{
 const canvas=document.querySelector('#scene'),status=document.querySelector('#status');
-if(!window.THREE){status.textContent='3D ENGINE NOT LOADED';document.querySelector('.stage').insertAdjacentHTML('beforeend','<div style="position:absolute;inset:45% 10% auto;text-align:center;color:#66877c;font-size:13px">Please check your internet connection and reload Bolt.</div>');return;}
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,.1,100);
 camera.position.set(0,.15,7.7);camera.lookAt(0,-.42,0);
 const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;
@@ -178,5 +205,8 @@ function animate(ms){requestAnimationFrame(animate);const dt=Math.min(.05,(ms-la
  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
+    })();
+  }
+  loadSource(0);
 })();
 </script></body></html>
