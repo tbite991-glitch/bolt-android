@@ -208,7 +208,7 @@ function setExpression(n){
    iris.visible=!love;
    pupil.visible=!love;
    glint.visible=!love;
-   eye.scale.y=1; iris.scale.y=1; pupil.scale.y=1;
+   eye.scale.set(.16,.19,.06); iris.scale.set(.093,.12,.04); pupil.scale.set(.052,.078,.025);
    eye.position.y=.015;
    iris.position.y=-.005; pupil.position.y=-.01;
    iris.material=irisMat;
@@ -249,32 +249,32 @@ function setExpression(n){
  }
  if(laughing){
    smile.visible=false;openMouth.visible=true;
-   openMouth.scale.set(1.35,1.3,1);
+   openMouth.scale.set(.12,.10,.025);
    eyes.forEach(({eye,iris,pupil,glint})=>{
      eye.scale.y=.22;iris.visible=false;pupil.visible=false;glint.visible=false;
    });
  }
  if(crying){
    smile.visible=false;openMouth.visible=true;
-   openMouth.scale.set(1.05,1.3,1);
+   openMouth.scale.set(.105,.10,.025);
  }
  if(sleepy){
    happyEyes.forEach(e=>e.visible=false);
    smile.visible=false;openMouth.visible=false;
    eyes.forEach(({eye,iris,pupil,glint})=>{
-     eye.scale.y=.055;iris.visible=false;pupil.visible=false;glint.visible=false;
+     eye.scale.set(.16,.025,.06);iris.visible=false;pupil.visible=false;glint.visible=false;
    });
    brows.forEach(b=>b.visible=false);
  }
  if(surprise){
    smile.visible=false;openMouth.visible=true;
-   openMouth.scale.set(1.35,1.75,1);
+   openMouth.scale.set(.12,.13,.025);
    eyes.forEach(({eye,iris,pupil,glint})=>{
-     eye.scale.set(1.25,1.3,1);iris.scale.set(1.15,1.2,1);pupil.scale.set(1.15,1.2,1);
+     eye.scale.set(.20,.24,.06);iris.scale.set(.105,.14,.04);pupil.scale.set(.060,.090,.025);
    });
  }
  // Thinking pose: lift the right hand beside the face.
- arms[1].rotation.z=thinking?-2.15:0;
+ arms[1].rotation.z=thinking?2.15:0;
  arms[1].rotation.x=thinking?-.18:0;
  arms[0].rotation.z=0;
  if(!thinking){arms[1].rotation.x=0;}
