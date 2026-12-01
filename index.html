@@ -55,7 +55,7 @@ const badgeHeart=new THREE.Shape();badgeHeart.moveTo(0,-.07);badgeHeart.bezierCu
 const heartGeo=new THREE.ExtrudeGeometry(badgeHeart,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.01,bevelSegments:2});const heart=new THREE.Mesh(heartGeo,coral);heart.position.set(0,-.78,.64);heart.scale.set(.43,.43,.5);torso.add(heart);
 const head=new THREE.Group();bot.add(head);head.position.set(0,.37,0);
 ball(head,[.91,.83,.68],mint,[0,0,0]);
-const visor=ball(head,[.72,.51,.105],dark,[0,-.035,.60]);visor.scale.set(1,.86,1);
+const visor=ball(head,[.72,.51,.105],dark,[0,-.035,.60]);;
 const eyes=[];
 for(const x of [-.29,.29]){
  const eye=ball(head,[.16,.19,.06],white,[x,.015,.695]);
