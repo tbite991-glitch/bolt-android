@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#dff5eb">
+<title>Bolt — 3D Android Mascot</title>
+<style>
+:root{--mint:#dff5eb;--mint2:#c5eadb;--ink:#173b35;--muted:#66847b;--panel:#f5fff9;--accent:#f4a66b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#f7fff9 0,#e5f6ed 48%,#cfeadd 100%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);min-height:100vh}
+.app{max-width:560px;margin:auto;padding:16px 14px 30px}.top{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 12px}.brand{font-size:22px;font-weight:850;letter-spacing:-.7px}.sub{font-size:12px;color:var(--muted);margin-top:2px}.pill{border:1px solid #b6d9ca;background:#effbf4;border-radius:30px;padding:7px 11px;font-size:11px;font-weight:700}
+.stage{position:relative;height:min(58vh,430px);min-height:330px;border:1px solid #c2e1d2;border-radius:28px;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#ffffff 0,#eaf9f1 48%,#d9f0e4 100%);box-shadow:0 18px 50px #8ab6a033,inset 0 1px 0 #fff}
+#scene{width:100%;height:100%;display:block;touch-action:pan-y}.hint{position:absolute;left:14px;top:13px;background:#ffffffa8;border:1px solid #d3e9de;border-radius:20px;padding:6px 10px;font-size:11px;color:#52766a;backdrop-filter:blur(8px)}
+.status{position:absolute;right:14px;top:13px;background:#ffffffb8;border-radius:20px;padding:6px 10px;font-size:11px;font-weight:700}
+.ground{position:absolute;left:24%;right:24%;bottom:11%;height:22px;border-radius:50%;background:#80b99c33;filter:blur(9px);pointer-events:none}
+.card{background:#f7fff9c9;border:1px solid #c7e5d6;border-radius:22px;padding:14px;margin-top:13px;box-shadow:0 8px 25px #86b79e16}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.section{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#648276;margin:0 0 10px}
+.buttons{display:flex;gap:8px;overflow-x:auto;padding:1px 0 4px;scrollbar-width:thin}.btn{flex:0 0 auto;border:1px solid #c3dfd1;background:#fff;border-radius:14px;padding:9px 12px;color:#31574c;font-size:12px;font-weight:700;white-space:nowrap}.btn.active{background:#245c4b;color:#fff;border-color:#245c4b}.btn:active{transform:scale(.97)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.state{border:1px solid #c6e1d3;background:#fff;border-radius:15px;padding:10px;text-align:left;color:#31574c}.state b{display:block;font-size:12px}.state small{font-size:10px;color:#79988c}.state.active{border-color:#4d9479;background:#e7f7ee}
+.note{font-size:11px;line-height:1.5;color:#66847b;margin:10px 2px 0}.footer{text-align:center;font-size:10px;color:#83a195;padding:15px}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top"><div><div class="brand">✦ Bolt</div><div class="sub">Your little AI companion</div></div><div class="pill">3D • ANDROID</div></header>
+ <section class="stage">
+  <canvas id="scene"></canvas><div class="hint">Drag to rotate · Pinch to zoom</div><div class="status" id="status">IDLE</div><div class="ground"></div>
+ </section>
+ <section class="card">
+  <p class="section">Expressions</p>
+  <div class="buttons" id="expressions"></div>
+ </section>
+ <section class="card">
+  <p class="section">Activities</p>
+  <div class="buttons" id="moves"></div>
+ </section>
+ <section class="card">
+  <p class="section">Outfits</p>
+  <div class="buttons" id="outfits"></div>
+ </section>
+ <section class="card">
+  <p class="section">Companion state</p>
+  <div class="grid" id="states"></div>
+ </section>
+ <p class="note">This is the first true 3D interactive build. It uses real 3D geometry and live animation, not a flat picture. Internet is needed to load the Three.js engine.</p>
+ <div class="footer">Made for Android · Soft mint edition</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+const canvas=document.getElementById('scene');
+if(!window.THREE){document.getElementById('status').textContent='3D ENGINE NOT LOADED';return;}
+const scene=new THREE.Scene(); scene.background=null;
+const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,1.45,7.6);
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+scene.add(new THREE.HemisphereLight(0xffffff,0x9bbdac,1.25));
+const key=new THREE.DirectionalLight(0xffffff,1.65);key.position.set(-3,6,5);key.castShadow=true;scene.add(key);
+const rim=new THREE.DirectionalLight(0xb6f4dc,.9);rim.position.set(4,3,-4);scene.add(rim);
+const mat=(c,rough=.42,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+const mint=mat(0x8dd9bb,.27,.12), mintLight=mat(0xb8efd8,.28,.08), dark=mat(0x163c38,.2,.25), black=mat(0x071b1b,.16,.25), orange=mat(0xffa86e,.3,.08), white=mat(0xf5fff9,.25);
+const bot=new THREE.Group();scene.add(bot);
+function sphere(parent,scale,material,pos){const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),material);m.scale.set(...scale);m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function roundedBox(parent,size,r,material,pos){const shape=new THREE.Shape();const x=-size[0]/2,y=-size[1]/2;shape.moveTo(x+r,y);shape.lineTo(x+size[0]-r,y);shape.quadraticCurveTo(x+size[0],y,x+size[0],y+r);shape.lineTo(x+size[0],y+size[1]-r);shape.quadraticCurveTo(x+size[0],y+size[1],x+size[0]-r,y+size[1]);shape.lineTo(x+r,y+size[1]);shape.quadraticCurveTo(x,y+size[1],x,y+size[1]-r);shape.lineTo(x,y+r);shape.quadraticCurveTo(x,y,x+r,y);const geo=new THREE.ExtrudeGeometry(shape,{depth:size[2],bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:r*.42,bevelThickness:r*.42,curveSegments:10});geo.center();const mesh=new THREE.Mesh(geo,material);mesh.position.set(...pos);mesh.castShadow=true;parent.add(mesh);return mesh}
+const torso=new THREE.Group();bot.add(torso);
+const body=roundedBox(torso,[1.25,1.05,.72],.23,mint,[0,-.78,0]);
+const chest=sphere(torso,[.43,.22,.08],mintLight,[0,-.78,.39]);
+const head=new THREE.Group();bot.add(head);head.position.y=.55;
+sphere(head,[.95,.83,.72],mint,[0,0,0]);
+const visor=roundedBox(head,[1.48,.78,.16],.27,dark,[0,-.02,.59]);
+const eyeMat=mat(0xc8ffe8,.12,.1), pupil=mat(0xeffff8,.1,0);
+const leftEye=sphere(head,[.105,.15,.045],eyeMat,[-.34,.03,.69]),rightEye=sphere(head,[.105,.15,.045],eyeMat,[.34,.03,.69]);
+const glint1=sphere(head,[.032,.045,.018],white,[-.37,.09,.73]),glint2=sphere(head,[.032,.045,.018],white,[.31,.09,.73]);
+const mouth= new THREE.Mesh(new THREE.TorusGeometry(.12,.025,8,24,Math.PI),eyeMat);mouth.position.set(0,-.24,.7);mouth.rotation.z=Math.PI;head.add(mouth);
+const antenna=new THREE.Group();head.add(antenna);antenna.position.set(0,.78,0);
+const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.28,16),dark);stem.position.y=.13;antenna.add(stem);
+const tip=sphere(antenna,[.105,.105,.105],orange,[0,.31,0]);
+const arms=[];
+for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.72,-.53,0);torso.add(arm);const upper=sphere(arm,[.19,.42,.2],mint,[0,-.22,0]);upper.rotation.z=s*.28;const hand=sphere(arm,[.2,.18,.2],mintLight,[0,-.52,.02]);arms.push(arm);}
+const legs=[];
+for(const s of [-1,1]){const leg=new THREE.Group();leg.position.set(s*.3,-1.27,0);bot.add(leg);sphere(leg,[.19,.36,.22],mint,[0,-.18,0]);sphere(leg,[.25,.13,.34],dark,[0,-.43,.1]);legs.push(leg);}
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.05,48),new THREE.MeshBasicMaterial({color:0x7ab99a,transparent:true,opacity:.17}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-1.78;scene.add(shadow);
+let expression='Happy',move='Idle',outfit='None',state='IDLE',t=0,blink=0,blinkTimer=0;
+let outfitGroup=new THREE.Group();head.add(outfitGroup);
+function clear(g){while(g.children.length){const o=g.children.pop();if(o.geometry)o.geometry.dispose();}}
+function setOutfit(name){outfit=name;clear(outfitGroup);const gold=mat(0xf5c76d,.28,.4),purple=mat(0x9d8bd5,.3,.1),red=mat(0xe98e85,.35,0);
+ if(name==='Party hat'){const cone=new THREE.Mesh(new THREE.ConeGeometry(.28,.55,32),orange);cone.position.y=1.02;cone.rotation.z=-.12;outfitGroup.add(cone);sphere(outfitGroup,[.09,.09,.09],gold,[0,1.3,0]);}
+ if(name==='Grad cap'){const cap=new THREE.Mesh(new THREE.BoxGeometry(.95,.08,.68),dark);cap.position.y=.88;outfitGroup.add(cap);const tass=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.35),gold);tass.position.set(.3,.7,.2);outfitGroup.add(tass);}
+ if(name==='Headphones'){const arc=new THREE.Mesh(new THREE.TorusGeometry(.72,.07,12,48,Math.PI),dark);arc.position.y=.08;arc.rotation.z=Math.PI;outfitGroup.add(arc);for(const s of [-1,1])sphere(outfitGroup,[.16,.25,.13],purple,[s*.76,-.05,.08]);}
+ if(name==='Crown'){const c=new THREE.Mesh(new THREE.ConeGeometry(.42,.35,5),gold);c.position.y=.92;outfitGroup.add(c);sphere(outfitGroup,[.08,.08,.08],orange,[0,1.1,.02]);}
+ if(name==='Beanie'){sphere(outfitGroup,[.78,.36,.72],red,[0,.63,0]);sphere(outfitGroup,[.11,.11,.11],white,[0,.98,0]);}
+ if(name==='Chef hat'){sphere(outfitGroup,[.5,.36,.42],white,[0,.78,0]);roundedBox(outfitGroup,[.8,.16,.5],.08,white,[0,.57,0]);}
+}
+const expressionNames=['Idle','Happy','Love','Wise','Sleepy','Thinking','Frown','Blinky','Angry','Starstruck','Working','Sad','Focus','Dare','Nah','Blur'];
+const moveNames=['Idle','Hop','Spin','Squish','Nod','Dance','Sleep'];
+const outfitNames=['None','Party hat','Grad cap','Headphones','Crown','Beanie','Chef hat'];
+function makeButtons(id,names,fn){const root=document.getElementById(id);names.forEach(n=>{const b=document.createElement('button');b.className='btn'+((id==='expressions'&&n==='Happy')?' active':'');b.textContent=n;b.onclick=()=>{root.querySelectorAll('.btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');fn(n)};root.appendChild(b);});}
+function setExpression(n){expression=n;document.getElementById('status').textContent=n.toUpperCase();const eyes=[leftEye,rightEye];eyes.forEach(e=>{e.scale.y=(n==='Sleepy'||n==='Sad')?.055:(n==='Starstruck'?.2:.15);e.material=n==='Love'?mat(0xff9cba,.2):eyeMat;});mouth.scale.set(1,n==='Happy'||n==='Love'?1.35:(n==='Frown'||n==='Sad'?.6:1),1);mouth.rotation.z=(n==='Frown'||n==='Sad')?0:Math.PI;if(n==='Angry'){leftEye.position.y=.0;rightEye.position.y=.0;}else{leftEye.position.y=.03;rightEye.position.y=.03;}if(n==='Thinking'){rightEye.position.x=.25;leftEye.position.x=-.34;}else{rightEye.position.x=.34;leftEye.position.x=-.34;}}
+function setMove(n){move=n;setExpression(n==='Sleep'?'Sleepy':expression);document.getElementById('status').textContent=n.toUpperCase();}
+function setState(n){state=n;document.getElementById('status').textContent=n.toUpperCase();document.querySelectorAll('.state').forEach(x=>x.classList.toggle('active',x.dataset.state===n));if(n==='THINKING'){setExpression('Thinking');move='Nod';}if(n==='WORKING'){setExpression('Focus');move='Dance';}if(n==='DONE'){setExpression('Happy');move='Hop';}if(n==='IDLE'){setExpression('Idle');move='Idle';}}
+makeButtons('expressions',expressionNames,setExpression);makeButtons('moves',moveNames,setMove);makeButtons('outfits',outfitNames,setOutfit);
+const states=document.getElementById('states');[['IDLE','Just hanging out'],['THINKING','Processing an idea'],['WORKING','On the task'],['DONE','All finished']].forEach(([n,d])=>{const b=document.createElement('button');b.className='state';b.dataset.state=n;b.innerHTML='<b>'+n+'</b><small>'+d+'</small>';b.onclick=()=>setState(n);states.appendChild(b);});states.firstChild.classList.add('active');
+let dragging=false,lastX=0,lastY=0,rotY=0,rotX=0,zoom=7.6;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;rotY+=(e.clientX-lastX)*.008;rotX+=(e.clientY-lastY)*.005;rotX=Math.max(-.35,Math.min(.35,rotX));lastX=e.clientX;lastY=e.clientY;});
+canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+canvas.addEventListener('wheel',e=>{zoom=Math.max(5.3,Math.min(9.5,zoom+e.deltaY*.005));camera.position.z=zoom;},{passive:true});
+let last=0;
+function animate(ms){requestAnimationFrame(animate);const dt=Math.min(.05,(ms-last)/1000||.016);last=ms;t+=dt;
+ const bob=Math.sin(t*2.1)*.035;bot.position.y=bob;bot.rotation.y=rotY;bot.rotation.x=rotX;
+ head.rotation.z=Math.sin(t*1.15)*.025;
+ antenna.rotation.z=Math.sin(t*3)*.08;
+ let hop=0,squash=1;
+ if(move==='Hop')hop=Math.abs(Math.sin(t*4))*0.55;
+ if(move==='Spin')bot.rotation.y+=t*1.8;
+ if(move==='Squish'){squash=1+Math.sin(t*5)*.12;}
+ if(move==='Nod')head.rotation.x=Math.sin(t*3)*.18;
+ if(move==='Dance'){bot.rotation.z=Math.sin(t*4)*.14;arms[0].rotation.z=Math.sin(t*5)*.55;arms[1].rotation.z=-Math.sin(t*5)*.55;}
+ else{bot.rotation.z=0;arms[0].rotation.z=0;arms[1].rotation.z=0;}
+ if(move==='Sleep'){head.rotation.z=.14;bot.position.y=-.08+Math.sin(t*1.5)*.02;}
+ else if(move!=='Dance')head.rotation.x=0;
+ bot.position.y=bob+hop;bot.scale.y=squash;
+ legs[0].rotation.x=move==='Hop'?Math.sin(t*4)*.5:0;legs[1].rotation.x=move==='Hop'?-Math.sin(t*4)*.5:0;
+ arms[0].rotation.x=move==='Hop'?-Math.abs(Math.sin(t*4))*.6:0;arms[1].rotation.x=move==='Hop'?-Math.abs(Math.sin(t*4))*.6:0;
+ blinkTimer+=dt;if(blinkTimer>2.8){blinkTimer=0;blink=.18;}if(blink>0){blink-=dt;leftEye.scale.y=Math.max(.015,.15*(1-blink/.18));rightEye.scale.y=leftEye.scale.y;}else if(expression!=='Sleepy'){leftEye.scale.y=expression==='Starstruck'?.2:.15;rightEye.scale.y=leftEye.scale.y;}
+ renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+})();
+</script>
+</body></html>
