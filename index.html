@@ -81,7 +81,7 @@ const badgeRing=ball(torso,[.17,.17,.055],white,[0,-.76,.59]);
 const badgeHeart=new THREE.Shape();badgeHeart.moveTo(0,-.07);badgeHeart.bezierCurveTo(-.23,.08,-.18,.25,0,.12);badgeHeart.bezierCurveTo(.18,.25,.23,.08,0,-.07);
 const heartGeo=new THREE.ExtrudeGeometry(badgeHeart,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.01,bevelSegments:2});const heart=new THREE.Mesh(heartGeo,coral);heart.position.set(0,-.78,.64);heart.scale.set(.43,.43,.5);torso.add(heart);
 const head=new THREE.Group();bot.add(head);head.position.set(0,.37,0);
-ball(head,[.91,.83,.68],mint,[0,0,0]);
+const headShell=ball(head,[.91,.83,.68],mint,[0,0,0]);
 const visor=ball(head,[.72,.51,.105],dark,[0,-.035,.60]);
 const eyes=[];
 for(const x of [-.29,.29]){
@@ -98,6 +98,33 @@ const smile=tube([[-.12,-.18,.70],[-.06,-.24,.72],[0,-.25,.725],[.06,-.24,.72],[
 const openMouth=ball(mouthGroup,[.09,.075,.025],coral,[0,-.22,.72]);openMouth.visible=false;
 const brows=[];
 for(const x of [-.29,.29]){const b=tube([[x-.11,.25,.68],[x,.28,.7],[x+.11,.25,.68]],.022,dark,head);b.visible=false;brows.push(b);}
+
+const happyEyes=[
+ tube([[-.43,.035,.79],[-.35,.11,.81],[-.27,.11,.81],[-.19,.035,.79]],.027,white,head),
+ tube([[.19,.035,.79],[.27,.11,.81],[.35,.11,.81],[.43,.035,.79]],.027,white,head)
+];
+happyEyes.forEach(e=>e.visible=false);
+
+// Emoji-inspired facial details: heart eyes, tears, and floating Zzz.
+const heartEyeMat=material(0xff557e,.22),tearMat=material(0x62c9ff,.16);
+function makeHeart(parent,x,y,z,scale=1){
+ const shape=new THREE.Shape();
+ shape.moveTo(0,-.12);
+ shape.bezierCurveTo(-.28,.08,-.24,.34,0,.22);
+ shape.bezierCurveTo(.24,.34,.28,.08,0,-.12);
+ const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:3}),heartEyeMat);
+ mesh.position.set(x,y,z);mesh.scale.set(scale,scale,scale);parent.add(mesh);return mesh;
+}
+const heartEyes=[makeHeart(head,-.29,.015,.84,.72),makeHeart(head,.29,.015,.84,.72)];
+heartEyes.forEach(o=>o.visible=false);
+const tears=[ball(head,[.055,.12,.045],tearMat,[-.48,-.17,.79]),ball(head,[.055,.12,.045],tearMat,[.48,-.17,.79])];
+tears.forEach(o=>o.visible=false);
+const zzzCanvas=document.createElement('canvas');zzzCanvas.width=256;zzzCanvas.height=128;
+const zctx=zzzCanvas.getContext('2d');zctx.clearRect(0,0,256,128);
+zctx.font='bold 76px system-ui';zctx.fillStyle='#5aa995';zctx.fillText('Zzz',18,91);
+const zzzTexture=new THREE.CanvasTexture(zzzCanvas);
+const zzzSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:zzzTexture,transparent:true,depthWrite:false}));
+zzzSprite.scale.set(.95,.48,1);zzzSprite.position.set(.72,.83,.25);head.add(zzzSprite);zzzSprite.visible=false;
 const antenna=new THREE.Group();head.add(antenna);antenna.position.set(0,.78,0);
 capsule(antenna,.035,.23,mintShade,[0,.13,0]);ball(antenna,[.12,.12,.12],coral,[0,.32,0]);ball(antenna,[.055,.055,.055],coralLight,[-.035,.36,.075]);
 const ears=[];
@@ -165,29 +192,101 @@ function setOutfit(n){
 
 let expression='Happy',activity='Idle',outfit='None',t=0,rot=0,tilt=0,blinkT=0,blink=0;
 function setExpression(n){
- expression=n;status.textContent=n.toUpperCase();
- const sleeping=['Sleepy','Sad'].includes(n),wide=n==='Starstruck',angry=n==='Angry';
+ expression=n;
+ status.textContent=n.toUpperCase();
+ const sleepy=n==='Sleepy'||activity==='Sleep';
+ const sad=n==='Sad', angry=n==='Angry', love=n==='Love',
+       thinking=n==='Thinking', surprise=n==='Surprise',
+       laughing=n==='Laughing', crying=n==='Crying', happy=n==='Happy';
+
+ // Restore normal colours before applying the selected mood.
+ headShell.material=mint;
+ visor.material=dark;
+ cheeks.forEach(c=>c.visible=!sleepy);
  eyes.forEach(({eye,iris,pupil,glint},i)=>{
-  eye.scale.y=sleeping?.45:(wide?.23:.19);iris.scale.y=sleeping?.055:(wide?.15:.12);pupil.scale.y=sleeping?.04:(wide?.095:.078);
-  iris.material=n==='Love'?material(0xff7eaa,.2):irisMat;
-  eye.position.y=sleeping?-.005:.015;
+   eye.visible=!love;
+   iris.visible=!love;
+   pupil.visible=!love;
+   glint.visible=!love;
+   eye.scale.y=1; iris.scale.y=1; pupil.scale.y=1;
+   eye.position.y=.015;
+   iris.position.y=-.005; pupil.position.y=-.01;
+   iris.material=irisMat;
  });
- cheeks.forEach(c=>c.visible=!['Sleepy','Sad','Nah'].includes(n));
- brows.forEach((b,i)=>{b.visible=angry||n==='Wise'||n==='Focus';b.rotation.z=angry?(i===0?-.24:.24):0;});
- smile.visible=['Happy','Love','Wise','Idle','Blinky','Dare'].includes(n);
- openMouth.visible=['Starstruck','Working','Blur'].includes(n);
- if(n==='Frown'||n==='Sad'||n==='Nah'){smile.scale.y=-1;smile.visible=true;}else smile.scale.y=1;
- if(n==='Love'){eyes.forEach(o=>{o.iris.material=coral;});}
- if(n==='Thinking'){eyes[1].iris.position.x=.34;eyes[1].pupil.position.x=.36;}else{eyes[1].iris.position.x=.305;eyes[1].pupil.position.x=.312;}
- if(n==='Sleepy'){head.rotation.z=.08;}else{head.rotation.z=0;}
+ heartEyes.forEach(o=>o.visible=love);
+ happyEyes.forEach(o=>o.visible=false);
+ brows.forEach((b,i)=>{
+   b.visible=sad||angry||surprise;
+   b.rotation.z=0;b.position.y=0;
+   if(sad){b.rotation.z=i===0?-.34:.34;b.position.y=.025;}
+   if(angry){b.rotation.z=i===0?.48:-.48;b.position.y=-.015;}
+   if(surprise){b.rotation.z=i===0?-.18:.18;b.position.y=.045;}
+ });
+ tears.forEach(o=>o.visible=crying||laughing);
+ zzzSprite.visible=sleepy;
+
+ if(happy||laughing){
+   eyes.forEach(({eye,iris,pupil,glint})=>{eye.visible=false;iris.visible=false;pupil.visible=false;glint.visible=false;});
+   happyEyes.forEach(e=>e.visible=true);
+ }
+ // Mouth shapes: smile, frown, open surprise, laughter.
+ smile.visible=happy||love||thinking||laughing;
+ smile.scale.y=1; smile.scale.x=1;
+ openMouth.visible=surprise||angry||crying;
+ openMouth.scale.set(1,1,1);
+ if(sad){
+   smile.visible=true;smile.scale.y=-1;
+   openMouth.visible=false;
+ }
+ if(angry){
+   headShell.material=material(0xff625f,.32);
+   visor.material=material(0x421f25,.25);
+   smile.visible=true;smile.scale.y=-1.1;
+   openMouth.visible=false;
+ }
+ if(love){
+   smile.visible=true;smile.scale.set(1.25,1.15,1);
+ }
+ if(laughing){
+   smile.visible=false;openMouth.visible=true;
+   openMouth.scale.set(1.35,1.3,1);
+   eyes.forEach(({eye,iris,pupil,glint})=>{
+     eye.scale.y=.22;iris.visible=false;pupil.visible=false;glint.visible=false;
+   });
+ }
+ if(crying){
+   smile.visible=false;openMouth.visible=true;
+   openMouth.scale.set(1.05,1.3,1);
+ }
+ if(sleepy){
+   happyEyes.forEach(e=>e.visible=false);
+   smile.visible=false;openMouth.visible=false;
+   eyes.forEach(({eye,iris,pupil,glint})=>{
+     eye.scale.y=.055;iris.visible=false;pupil.visible=false;glint.visible=false;
+   });
+   brows.forEach(b=>b.visible=false);
+ }
+ if(surprise){
+   smile.visible=false;openMouth.visible=true;
+   openMouth.scale.set(1.35,1.75,1);
+   eyes.forEach(({eye,iris,pupil,glint})=>{
+     eye.scale.set(1.25,1.3,1);iris.scale.set(1.15,1.2,1);pupil.scale.set(1.15,1.2,1);
+   });
+ }
+ // Thinking pose: lift the right hand beside the face.
+ arms[1].rotation.z=thinking?-2.15:0;
+ arms[1].rotation.x=thinking?-.18:0;
+ arms[0].rotation.z=0;
+ if(!thinking){arms[1].rotation.x=0;}
+ head.rotation.z=sleepy?.08:0;
 }
-function setActivity(n){activity=n;status.textContent=n.toUpperCase();if(n==='Sleep')setExpression('Sleepy');}
+function setActivity(n){activity=n;status.textContent=n.toUpperCase();if(n==='Sleep')setExpression('Sleepy');else if(expression==='Sleepy')setExpression('Happy');}
 function buttons(id,items,fn,initial){const root=document.getElementById(id);items.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(n===initial)b.classList.add('active');b.onclick=()=>{root.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');fn(n);};root.appendChild(b);});}
-buttons('expressions',['Idle','Happy','Love','Wise','Sleepy','Thinking','Frown','Blinky','Angry','Starstruck','Working','Dare','Sad','Nah','Focus','Blur'],setExpression,'Happy');
+buttons('expressions',['Happy','Sad','Angry','Love','Sleepy','Thinking','Surprise','Laughing','Crying'],setExpression,'Happy');
 buttons('activities',['Idle','Hop','Spin','Squish','Nod','Dance','Sleep'],setActivity,'Idle');
 buttons('outfits',['None','Party hat','Grad cap','Headphones','Crown','Beanie','Chef hat'],n=>{outfit=n;setOutfit(n);},'None');
 const states=document.getElementById('states');
-[['IDLE','Just hanging out'],['THINKING','Thinking of something'],['WORKING','Busy little bot'],['DONE','All finished!']].forEach(([n,d])=>{const b=document.createElement('button');b.className='state';b.innerHTML='<b>'+n+'</b><small>'+d+'</small>';b.onclick=()=>{states.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(n==='IDLE'){setExpression('Happy');setActivity('Idle');}if(n==='THINKING'){setExpression('Thinking');setActivity('Nod');}if(n==='WORKING'){setExpression('Focus');setActivity('Dance');}if(n==='DONE'){setExpression('Starstruck');setActivity('Hop');}};states.appendChild(b);});states.firstChild.classList.add('active');
+[['IDLE','Just hanging out'],['THINKING','Thinking of something'],['WORKING','Busy little bot'],['DONE','All finished!']].forEach(([n,d])=>{const b=document.createElement('button');b.className='state';b.innerHTML='<b>'+n+'</b><small>'+d+'</small>';b.onclick=()=>{states.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(n==='IDLE'){setExpression('Happy');setActivity('Idle');}if(n==='THINKING'){setExpression('Thinking');setActivity('Nod');}if(n==='WORKING'){setExpression('Thinking');setActivity('Dance');}if(n==='DONE'){setExpression('Happy');setActivity('Hop');}};states.appendChild(b);});states.firstChild.classList.add('active');
 let dragging=false,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;rot+=(e.clientX-lastX)*.009;tilt=Math.max(-.25,Math.min(.25,tilt+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;});
@@ -195,13 +294,17 @@ canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener(
 let last=0;
 function animate(ms){requestAnimationFrame(animate);const dt=Math.min(.05,(ms-last)/1000||.016);last=ms;t+=dt;
  const bob=Math.sin(t*2.1)*.035;bot.position.y=bob;bot.rotation.y=rot+(activity==='Spin'?t*1.8:Math.sin(t*.6)*.035);bot.rotation.x=tilt;
- head.rotation.z=(expression==='Sleepy'?.08:0)+Math.sin(t*1.3)*.018;antenna.rotation.z=Math.sin(t*3)*.07;
- arms.forEach((a,i)=>{a.rotation.z=activity==='Dance'?Math.sin(t*5+i*Math.PI)*.65:activity==='Hop'?-.25:0;});
+ head.rotation.z=(expression==='Sleepy'||activity==='Sleep'?.08:0)+Math.sin(t*1.3)*.018;antenna.rotation.z=Math.sin(t*3)*.07;
+ const sleepingNow=expression==='Sleepy'||activity==='Sleep';
+ zzzSprite.visible=sleepingNow;
+ if(sleepingNow){zzzSprite.position.y=.83+Math.sin(t*2.2)*.10;zzzSprite.position.x=.72+Math.sin(t*1.1)*.07;zzzSprite.material.opacity=.72+.28*Math.sin(t*2);}
+ tears.forEach((tear,i)=>{if(tear.visible){tear.position.y=-.17-Math.abs(Math.sin(t*3+i))*.13;}});
+ arms.forEach((a,i)=>{if(expression==='Thinking'&&i===1)return;a.rotation.z=activity==='Dance'?Math.sin(t*5+i*Math.PI)*.65:activity==='Hop'?-.25:activity==='Sleep'?0:a.rotation.z;});
  let hop=activity==='Hop'?Math.abs(Math.sin(t*4))*.42:0;bot.position.y=bob+hop;
  if(activity==='Squish'){bot.scale.y=1+Math.sin(t*5)*.1;bot.scale.x=1-Math.sin(t*5)*.045;}else{bot.scale.set(1,1,1);}
  if(activity==='Nod')head.rotation.x=Math.sin(t*3)*.16;else head.rotation.x=0;
- if(activity==='Sleep'){bot.rotation.z=.08;head.rotation.z=.13;}else bot.rotation.z=activity==='Dance'?Math.sin(t*4)*.1:0;
- blinkT+=dt;if(blinkT>3.2){blinkT=0;blink=.16;}if(blink>0){blink-=dt;eyes.forEach(o=>{o.eye.scale.y=Math.max(.025,.19*(1-blink/.16));});}
+ if(activity==='Sleep'){bot.rotation.z=.04;head.rotation.z=.13;zzzSprite.visible=true;}else bot.rotation.z=activity==='Dance'?Math.sin(t*4)*.1:0;
+ blinkT+=dt;if(blinkT>3.2){blinkT=0;blink=.16;}if(blink>0){blink-=dt;if(expression!=='Sleepy'&&activity!=='Sleep')eyes.forEach(o=>{o.eye.scale.y=Math.max(.025,.19*(1-blink/.16));});}
  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
