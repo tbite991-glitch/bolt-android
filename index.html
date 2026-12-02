@@ -26,6 +26,7 @@ button.active{background:#235c4a;color:#fff;border-color:#235c4a}
 <section class="stage"><canvas id="scene"></canvas><div class="hint">Drag to turn Bolt</div><div class="status" id="status">HAPPY</div><div class="shadow"></div></section>
 <section class="panel"><h2>EXPRESSIONS</h2><div class="scroller" id="expressions"></div></section>
 <section class="panel"><h2>ACTIVITIES</h2><div class="scroller" id="activities"></div></section>
+<section class="panel"><h2>WORK</h2><div class="scroller" id="professions"></div></section>
 <section class="panel"><h2>OUTFITS</h2><div class="scroller" id="outfits"></div></section>
 <section class="panel"><h2>COMPANION MODE</h2><div class="states" id="states"></div></section>
 <div class="foot">Soft mint edition · Made to make you smile</div>
@@ -42,7 +43,7 @@ button.active{background:#235c4a;color:#fff;border-color:#235c4a}
     status.textContent = '3D ENGINE UNAVAILABLE';
     document.querySelector('.stage').insertAdjacentHTML('beforeend',
       '<div id="engine-error" style="position:absolute;inset:44% 8% auto;text-align:center;color:#66877c;font-size:13px;line-height:1.5">Bolt could not download its free 3D engine. Check your connection, then reload this page.</div>');
-    ['expressions','activities','outfits'].forEach(id=>{
+    ['expressions','activities','outfits','professions'].forEach(id=>{
       const el=document.getElementById(id);
       if(el && !el.children.length){ const msg=document.createElement('span'); msg.style.cssText='font-size:12px;color:#8aa99d;padding:8px'; msg.textContent='Controls will appear when the 3D engine loads.'; el.appendChild(msg); }
     });
@@ -167,6 +168,9 @@ const trackpad=rounded(workingGroup,.22,.10,.012,.018,laptopScreen,[0,-1.025,.67
 trackpad.rotation.x=-1.38;
 workingGroup.visible=false;
 const outfitGroup=new THREE.Group();head.add(outfitGroup);
+const professionGroup=new THREE.Group();head.add(professionGroup);
+const handProps=new THREE.Group();torso.add(handProps);
+let profession='None',workAction='';
 function disposeGroup(g){while(g.children.length){const o=g.children[0];g.remove(o);if(o.geometry)o.geometry.dispose();}}
 function setOutfit(n){
  disposeGroup(outfitGroup);
@@ -216,6 +220,46 @@ function setOutfit(n){
  }
 }
 
+
+function setProfession(n){
+ profession=n;disposeGroup(professionGroup);disposeGroup(handProps);
+ workingMode=n!=='None';workingGroup.visible=n==='IT';professionGroup.visible=n!=='None';
+ const whiteMat=material(0xf7fffc,.28),blueMat=material(0x4b9ec4,.3),redMat=material(0xe85f62,.3),yellowMat=material(0xffc84e,.28),steel=material(0x9eb9b2,.22,.55),blackMat=material(0x24433e,.25),wood=material(0xc68b55,.45);
+ if(n==='Doctor'){
+   // Stethoscope worn around the neck, with chest tubing and a visible chest piece.
+   tube([[-.43,-.30,.76],[-.48,-.02,.78],[-.34,-.25,.80],[0,-.43,.83],[.34,-.25,.80],[.48,-.02,.78]],.035,blackMat,professionGroup);
+   tube([[0,-.42,.83],[0,-.66,.86],[.18,-.78,.88]],.027,redMat,professionGroup);
+   ball(professionGroup,[.12,.12,.045],steel,[.19,-.79,.90]);
+   for(const x of [-.43,.43])ball(professionGroup,[.065,.09,.045],steel,[x,-.01,.80]);
+   workAction='examining';
+ }else if(n==='Engineer'){
+   // Yellow hard hat with brim; ruler held in the right hand.
+   ball(professionGroup,[.62,.22,.48],yellowMat,[0,.72,.22]);
+   ball(professionGroup,[.39,.23,.42],yellowMat,[0,.83,.18]);
+   rounded(professionGroup,1.08,.075,.32,.035,yellowMat,[0,.64,.34]);
+   const ruler=rounded(handProps,.12,.94,.08,.025,wood,[.62,-.82,.90]);ruler.rotation.z=-.12;
+   for(let i=0;i<8;i++)rounded(handProps,.045,.018,.012,.006,blackMat,[.57+(i%2)*.035,-.43-i*.105,.95]);
+   workAction='measuring';
+ }else if(n==='IT'){
+   workingGroup.visible=true;workAction='typing';
+ }else if(n==='Artist'){
+   const beret=ball(professionGroup,[.56,.20,.48],purple,[0,.72,.18]);beret.rotation.z=-.18;
+   ball(professionGroup,[.10,.10,.10],coral,[.18,.88,.20]);
+   const brush=capsule(handProps,.035,.58,wood,[.61,-.72,.88]);brush.rotation.z=-.30;
+   ball(handProps,[.05,.08,.05],coral,[.70,-.39,.90]);
+   // Small canvas held beside Bolt; animated brush hand makes a painting motion.
+   const canvasBoard=rounded(handProps,.58,.62,.07,.035,cream,[-.62,-.78,.72]);
+   for(let i=0;i<3;i++)ball(handProps,[.07,.07,.025],[coral,yellowMat,blueMat][i],[-.76+i*.14,-.76,.78]);
+   workAction='painting';
+ }else if(n==='CA'){
+   // Calculator held in front of the body.
+   rounded(handProps,.54,.78,.10,.07,blackMat,[.45,-.82,.88]);
+   rounded(handProps,.40,.16,.025,.025,whiteMat,[.45,-.57,.95]);
+   for(let r=0;r<3;r++)for(let c=0;c<3;c++)ball(handProps,[.045,.045,.025],blueMat,[.32+c*.13,-.75-r*.13,.96]);
+   workAction='calculating';
+ }else{workingMode=false;workingGroup.visible=false;workAction='';}
+}
+
 let expression='Happy',activity='Idle',outfit='None',workingMode=false,t=0,rot=0,tilt=0,blinkT=0,blink=0;
 function setExpression(n){
  expression=n;
@@ -228,7 +272,7 @@ function setExpression(n){
  // Restore normal colours before applying the selected mood.
  headShell.material=mint;
  visor.material=dark;
- cheeks.forEach(c=>c.visible=!sleepy);
+ cheeks.forEach(c=>c.visible=true);
  eyes.forEach(({eye,iris,pupil,glint},i)=>{
    eye.visible=!love;
    iris.visible=!love;
@@ -258,7 +302,7 @@ function setExpression(n){
    happyEyes.forEach(e=>e.visible=true);
  }
  // Mouth shapes: smile, frown, open surprise, laughter.
- smile.visible=happy||love||thinking;
+ smile.visible=happy||love||thinking||sleepy;
  smile.scale.y=1; smile.scale.x=1;
  openMouth.visible=surprise||crying;
  openMouth.scale.set(1,1,1);openMouth.position.set(0,-.25,.75);
@@ -290,9 +334,9 @@ function setExpression(n){
  }
  if(sleepy){
    happyEyes.forEach(e=>e.visible=false);
-   smile.visible=false;openMouth.visible=false;
+   smile.visible=true;smile.scale.set(.82,.72,1);cheeks.forEach(c=>c.visible=true);openMouth.visible=false;
    eyes.forEach(({eye,iris,pupil,glint})=>{
-     eye.scale.set(.16,.025,.06);iris.visible=false;pupil.visible=false;glint.visible=false;
+     eye.scale.set(.16,.035,.06);iris.visible=false;pupil.visible=false;glint.visible=false;
    });
    brows.forEach(b=>b.visible=false);
  }
@@ -324,6 +368,7 @@ function buttons(id,items,fn,initial){const root=document.getElementById(id);ite
 buttons('expressions',['Happy','Sad','Angry','Love','Sleepy','Thinking','Surprise','Laughing','Crying'],setExpression,'Happy');
 buttons('activities',['Idle','Hop','Spin','Squish','Nod','Dance','Sleep'],setActivity,'Idle');
 buttons('outfits',['None','Party hat','Grad cap','Headphones','Crown','Beanie','Chef hat'],n=>{outfit=n;setOutfit(n);},'None');
+buttons('professions',['None','Doctor','Engineer','IT','Artist','CA'],setProfession,'None');
 const states=document.getElementById('states');
 [['IDLE','Just hanging out'],['THINKING','Thinking of something'],['WORKING','Busy little bot'],['DONE','All finished!']].forEach(([n,d])=>{const b=document.createElement('button');b.className='state';b.innerHTML='<b>'+n+'</b><small>'+d+'</small>';b.onclick=()=>{states.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');workingMode=false;workingGroup.visible=false;if(n==='IDLE'){setExpression('Happy');setActivity('Idle');}if(n==='THINKING'){setExpression('Thinking');setActivity('Nod');}if(n==='WORKING'){workingMode=true;workingGroup.visible=true;setExpression('Thinking');setActivity('Idle');workingMode=true;workingGroup.visible=true;arms[0].position.set(-.48,-.50,.72);arms[1].position.set(.48,-.50,.72);}if(n==='DONE'){setExpression('Happy');setActivity('Hop');}};states.appendChild(b);});states.firstChild.classList.add('active');
 let dragging=false,lastX=0,lastY=0;
