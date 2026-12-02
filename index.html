@@ -140,9 +140,12 @@ const ears=[];
 for(const x of [-.86,.86]){const e=ball(head,[.13,.24,.13],coral,[x,-.04,.03]);ears.push(e);}
 const arms=[],hands=[];
 for(const side of [-1,1]){
- const arm=new THREE.Group();arm.position.set(side*.68,-.56,.02);torso.add(arm);
- const limb=capsule(arm,.13,.34,mint,[side*.08,-.16,0]);limb.rotation.z=side*-.38;
- const hand=ball(arm,[.16,.16,.15],coral,[side*.18,-.39,.08]);arms.push(arm);hands.push(hand);
+ const arm=new THREE.Group();arm.position.set(side*.64,-.48,.04);torso.add(arm);
+ // Soft curved upper arm flowing into a rounded mitten hand (not a rigid L-shaped limb).
+ tube([[0,.02,0],[side*.07,-.10,.035],[side*.16,-.25,.09]],.105,mint,arm);
+ const hand=ball(arm,[.17,.145,.14],coral,[side*.19,-.32,.12]);
+ ball(arm,[.085,.095,.12],coral,[side*.105,-.285,.17]); // gentle thumb
+ arms.push(arm);hands.push(hand);
 }
 const legs=[];
 for(const side of [-1,1]){
@@ -169,7 +172,9 @@ trackpad.rotation.x=-1.38;
 workingGroup.visible=false;
 const outfitGroup=new THREE.Group();head.add(outfitGroup);
 const professionGroup=new THREE.Group();head.add(professionGroup);
+const doctorBodyGroup=new THREE.Group();torso.add(doctorBodyGroup);
 const handProps=new THREE.Group();torso.add(handProps);
+const artistBrushGroup=new THREE.Group();torso.add(artistBrushGroup);
 let profession='None',workAction='';
 function disposeGroup(g){while(g.children.length){const o=g.children[0];g.remove(o);if(o.geometry)o.geometry.dispose();}}
 function setOutfit(n){
@@ -222,15 +227,20 @@ function setOutfit(n){
 
 
 function setProfession(n){
- profession=n;disposeGroup(professionGroup);disposeGroup(handProps);
+ profession=n;disposeGroup(professionGroup);disposeGroup(handProps);disposeGroup(artistBrushGroup);disposeGroup(doctorBodyGroup);
  workingMode=n!=='None';workingGroup.visible=n==='IT';professionGroup.visible=n!=='None';
  const whiteMat=material(0xf7fffc,.28),blueMat=material(0x4b9ec4,.3),redMat=material(0xe85f62,.3),yellowMat=material(0xffc84e,.28),steel=material(0x9eb9b2,.22,.55),blackMat=material(0x24433e,.25),wood=material(0xc68b55,.45);
  if(n==='Doctor'){
-   // Stethoscope worn around the neck, with chest tubing and a visible chest piece.
-   tube([[-.43,-.30,.76],[-.48,-.02,.78],[-.34,-.25,.80],[0,-.43,.83],[.34,-.25,.80],[.48,-.02,.78]],.035,blackMat,professionGroup);
-   tube([[0,-.42,.83],[0,-.66,.86],[.18,-.78,.88]],.027,redMat,professionGroup);
-   ball(professionGroup,[.12,.12,.045],steel,[.19,-.79,.90]);
-   for(const x of [-.43,.43])ball(professionGroup,[.065,.09,.045],steel,[x,-.01,.80]);
+   // Ear tips sit at the ears; tubing runs down both sides and around the back/lower edge of the head.
+   for(const side of [-1,1]){
+     ball(professionGroup,[.075,.105,.07],steel,[side*.79,-.015,.30]);
+     tube([[side*.78,-.02,.30],[side*.87,-.20,.40],[side*.82,-.43,.48],[side*.62,-.62,.55]],.032,blackMat,professionGroup);
+   }
+   // The loop drops from the neck onto the upper chest, with a proper chest diaphragm.
+   tube([[-.62,-.62,.55],[-.40,-.77,.60],[0,-.82,.62],[.40,-.77,.60],[.62,-.62,.55]],.034,blackMat,professionGroup);
+   tube([[0,-.82,.62],[0,-.98,.66],[.18,-1.10,.68]],.028,redMat,professionGroup);
+   ball(doctorBodyGroup,[.135,.135,.065],steel,[.18,-.27,.64]);
+   ball(doctorBodyGroup,[.085,.085,.025],whiteMat,[.18,-.27,.70]);
    workAction='examining';
  }else if(n==='Engineer'){
    // Yellow hard hat with brim; ruler held in the right hand.
@@ -245,11 +255,16 @@ function setProfession(n){
  }else if(n==='Artist'){
    const beret=ball(professionGroup,[.56,.20,.48],purple,[0,.72,.18]);beret.rotation.z=-.18;
    ball(professionGroup,[.10,.10,.10],coral,[.18,.88,.20]);
-   const brush=capsule(handProps,.035,.58,wood,[.61,-.72,.88]);brush.rotation.z=-.30;
-   ball(handProps,[.05,.08,.05],coral,[.70,-.39,.90]);
-   // Small canvas held beside Bolt; animated brush hand makes a painting motion.
-   const canvasBoard=rounded(handProps,.58,.62,.07,.035,cream,[-.62,-.78,.72]);
-   for(let i=0;i<3;i++)ball(handProps,[.07,.07,.025],[coral,yellowMat,blueMat][i],[-.76+i*.14,-.76,.78]);
+   // A clearly visible artist's brush, held diagonally with a coloured bristle tip.
+   const brush=capsule(handProps,.035,.62,wood,[.54,-.55,1.02]);brush.rotation.z=-.48;
+   const brushTip=capsule(handProps,.035,.13,coral,[.68,-.30,1.03]);brushTip.rotation.z=-.48;
+   ball(handProps,[.045,.045,.035],yellowMat,[.71,-.24,1.04]);
+   // Easel-like canvas sits in front of Bolt; the brush tip moves across its face.
+   const canvasBoard=rounded(handProps,.62,.72,.055,.025,cream,[-.48,-.56,.88]);
+   rounded(handProps,.50,.60,.018,.012,whiteMat,[-.48,-.56,.92]);
+   tube([[-.67,-.69,.95],[-.52,-.52,.96],[-.35,-.43,.96]],.025,blueMat,handProps);
+   ball(handProps,[.07,.07,.025],coral,[-.62,-.39,.96]);
+   ball(handProps,[.07,.07,.025],yellowMat,[-.38,-.66,.96]);
    workAction='painting';
  }else if(n==='CA'){
    // Calculator held in front of the body.
@@ -385,10 +400,17 @@ function animate(ms){requestAnimationFrame(animate);const dt=Math.min(.05,(ms-la
  tears.forEach((tear,i)=>{if(tear.visible){tear.position.y=-.17-((t*1.05+i*.48)%1)*.22;}});
  tearStreams.forEach((stream,i)=>{if(stream.visible){stream.scale.y=.88+.12*Math.sin(t*10+i);}});
  if(workingMode){
-   arms.forEach((a,i)=>{
-     a.position.set(i===0?-.48:.48,-.50,.72);
-     a.rotation.z=(i===0?-.16:.16)+Math.sin(t*13+i*Math.PI)*.10;
-   });
+   if(workAction==='painting'){
+     arms.forEach((a,i)=>{
+       a.rotation.z=(i===0?-.12:.18)+Math.sin(t*5.5+i*Math.PI)*.045;
+     });
+     artistBrushGroup.position.set(.08*Math.sin(t*5.5),.09*Math.cos(t*5.5),0);
+   }else{
+     handProps.position.set(0,0,0);
+     arms.forEach((a,i)=>{
+       a.rotation.z=(i===0?-.16:.16)+Math.sin(t*13+i*Math.PI)*.10;
+     });
+   }
  }else{
    arms.forEach((a,i)=>{if(expression==='Thinking'&&i===1)return;if(expression==='Crying')return;a.rotation.z=activity==='Dance'?Math.sin(t*5+i*Math.PI)*.65:activity==='Hop'?-.25:activity==='Sleep'?0:a.rotation.z;});
  }
